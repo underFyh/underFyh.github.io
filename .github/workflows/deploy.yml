@@ -1,0 +1,39 @@
+# 工作流的名字
+name: Deploy Static Content to Pages
+
+# 触发条件：当你向 main 分支 push（推送）代码时，启动这个任务
+on:
+  push:
+    branches: ["main"]
+
+# 权限设置：允许这个任务去修改 GitHub Pages
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# 并发控制：如果连续提交，取消上一次没跑完的任务，只跑最新的
+concurrency:
+  group: "pages"
+  cancel-in-progress: true
+
+# 具体的任务步骤 (Jobs)
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    # 租用一台最新版的 Ubuntu Linux 虚拟机来打工
+    runs-on: ubuntu-latest
+    steps:
+      - name: 下载最新代码 (Checkout)
+        uses: actions/checkout@v4
+      - name: 设置 GitHub Pages (Setup Pages)
+        uses: actions/configure-pages@v4
+      - name: 打包准备上传 (Upload artifact)
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: '.' # 把当前目录下的所有文件（包括我们的 index.html）打包
+      - name: 自动部署到网页 (Deploy to GitHub Pages)
+        id: deployment
+        uses: actions/deploy-pages@v4
